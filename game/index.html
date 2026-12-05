@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anagram Duel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #f4f1e8; --muted: #b9b3a4; --gold: #ffc94d; --teal: #2ee6c8;
+    --rose: #ff6b81; --panel: rgba(24, 22, 44, .88); --line: rgba(244, 241, 232, .16);
+  }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: var(--ink);
+    min-height: 100vh; padding: 18px 22px 22px;
+    background:
+      radial-gradient(900px 480px at 15% -10%, rgba(46, 230, 200, .20), transparent 60%),
+      radial-gradient(900px 520px at 90% 0%, rgba(255, 107, 129, .18), transparent 60%),
+      linear-gradient(160deg, #14122b 0%, #1d1840 55%, #120f26 100%);
+  }
+  .wrap { max-width: 1220px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+  .logo { font-size: 34px; font-weight: 900; letter-spacing: 2px; }
+  .logo .a { color: var(--teal); } .logo .b { color: var(--rose); }
+  .logo small { display: block; font-size: 12px; letter-spacing: 4px; color: var(--muted); font-weight: 700; }
+  .scorebar { display: flex; gap: 10px; }
+  .scorebox {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 8px 16px; text-align: center; min-width: 128px;
+  }
+  .scorebox .who { font-size: 11px; letter-spacing: 3px; font-weight: 800; }
+  .scorebox.you .who { color: var(--teal); } .scorebox.ai .who { color: var(--rose); }
+  .scorebox .pts { font-size: 26px; font-weight: 900; line-height: 1.1; }
+  .scorebox .stars { font-size: 15px; color: var(--gold); letter-spacing: 3px; min-height: 18px; }
+  .roundbox { display: flex; flex-direction: column; justify-content: center; font-weight: 800; letter-spacing: 2px; font-size: 13px; color: var(--muted); }
+  .roundbox b { color: var(--ink); font-size: 20px; }
+  main { display: grid; grid-template-columns: 1fr 318px; gap: 16px; align-items: start; }
+  .arena, .side {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .45);
+  }
+  .arena { padding: 22px 26px 24px; min-height: 618px; position: relative; overflow: hidden; }
+  .side { padding: 18px 20px; }
+  .side h2 { font-size: 15px; letter-spacing: 3px; color: var(--gold); margin-bottom: 10px; }
+  .side p, .side li { font-size: 14px; line-height: 1.5; color: #e6e1d2; }
+  .side ul { margin: 6px 0 12px 18px; }
+  .side .twist {
+    border: 1px dashed var(--gold); border-radius: 12px; padding: 10px 12px; margin: 12px 0;
+    background: rgba(255, 201, 77, .08); font-size: 14px; line-height: 1.5;
+  }
+  .side .twist b { color: var(--gold); }
+  kbd {
+    background: #2c2852; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px;
+    padding: 1px 7px; font-family: inherit; font-size: 12px; font-weight: 800;
+  }
+  .hidden { display: none !important; }
+  /* start screen */
+  .hero { text-align: center; padding-top: 8px; }
+  .hero h1 { font-size: 58px; font-weight: 900; letter-spacing: 3px; line-height: 1.05; }
+  .hero h1 .a { color: var(--teal); } .hero h1 .b { color: var(--rose); }
+  .hero .tag { font-size: 18px; color: var(--muted); margin: 10px auto 18px; max-width: 560px; line-height: 1.5; }
+  .demo-tiles { display: flex; justify-content: center; gap: 8px; margin: 6px 0 20px; }
+  .rules-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 22px; text-align: left; }
+  .rule-card { background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .rule-card h3 { font-size: 13px; letter-spacing: 2px; color: var(--gold); margin-bottom: 7px; }
+  .rule-card p { font-size: 14px; line-height: 1.55; color: #e6e1d2; }
+  .big-btn {
+    font: inherit; font-size: 20px; font-weight: 900; letter-spacing: 2px; cursor: pointer;
+    color: #17142e; background: linear-gradient(180deg, #ffd970, var(--gold));
+    border: none; border-radius: 14px; padding: 15px 44px;
+    box-shadow: 0 6px 0 #b98a1e, 0 14px 28px rgba(0, 0, 0, .4);
+  }
+  .big-btn:hover { filter: brightness(1.06); } .big-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #b98a1e; }
+  /* gameplay */
+  .duel-top { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .duel-top .label { font-size: 12px; letter-spacing: 3px; font-weight: 800; color: var(--muted); }
+  .timer-num { font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .timer-num.low { color: var(--rose); }
+  .timer-track { height: 12px; border-radius: 8px; background: rgba(255, 255, 255, .10); overflow: hidden; margin-bottom: 18px; }
+  .timer-fill { height: 100%; width: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--teal), var(--gold)); transition: width .25s linear; }
+  .ai-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .ai-face {
+    width: 52px; height: 52px; border-radius: 14px; flex: none; display: grid; place-items: center;
+    font-size: 24px; font-weight: 900; color: #fff; background: linear-gradient(145deg, #ff6b81, #b83a5e);
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25);
+  }
+  .ai-think { flex: 1; }
+  .ai-think .cap { font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  .ai-think .cap b { color: var(--rose); letter-spacing: 1px; }
+  .think-track { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, .10); overflow: hidden; }
+  .think-fill { height: 100%; width: 0%; background: repeating-linear-gradient(45deg, var(--rose) 0 10px, #ff8fa0 10px 20px); transition: width .3s linear; }
+  .tiles { display: flex; justify-content: center; gap: 10px; margin: 8px 0 18px; }
+  .tile {
+    width: 76px; height: 86px; border-radius: 14px; border: none; cursor: pointer; position: relative;
+    font: inherit; font-size: 40px; font-weight: 900; color: #2a2140;
+    background: linear-gradient(180deg, #fff6dd, #f2d492);
+    box-shadow: 0 6px 0 #c39b45, 0 12px 22px rgba(0, 0, 0, .35);
+    transition: transform .08s, opacity .15s;
+  }
+  .tile:hover:not(:disabled) { transform: translateY(-3px); }
+  .tile:disabled { opacity: .28; cursor: default; transform: translateY(4px); box-shadow: 0 2px 0 #c39b45; }
+  .tile .val { position: absolute; right: 8px; bottom: 6px; font-size: 13px; font-weight: 800; color: #8a6a24; }
+  .demo-tiles .tile { width: 54px; height: 62px; font-size: 29px; cursor: default; }
+  .word-slots { display: flex; justify-content: center; gap: 7px; min-height: 58px; margin-bottom: 8px; }
+  .slot {
+    width: 48px; height: 56px; border-radius: 10px; display: grid; place-items: center;
+    font-size: 30px; font-weight: 900; border: 2px dashed rgba(244, 241, 232, .35); color: var(--teal);
+  }
+  .slot.full { border-style: solid; border-color: var(--teal); background: rgba(46, 230, 200, .10); }
+  .preview { text-align: center; min-height: 22px; font-size: 14px; font-weight: 800; letter-spacing: 2px; color: var(--gold); margin-bottom: 4px; }
+  .feedback { text-align: center; min-height: 26px; font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+  .feedback.good { color: var(--teal); } .feedback.bad { color: var(--rose); }
+  .controls { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    font: inherit; font-size: 15px; font-weight: 800; letter-spacing: 1px; cursor: pointer;
+    color: var(--ink); background: #322c5e; border: 1px solid var(--line); border-radius: 12px; padding: 12px 20px;
+  }
+  .btn:hover { background: #3d3672; }
+  .btn.primary { background: linear-gradient(180deg, #3ff0d2, #17bfa4); color: #0c2b26; border: none; box-shadow: 0 5px 0 #0d7a68; }
+  .btn.warn { background: linear-gradient(180deg, #ff8fa0, var(--rose)); color: #3a0d18; border: none; box-shadow: 0 5px 0 #a83a4e; }
+  .best-row { display: flex; justify-content: space-between; gap: 14px; margin-top: 18px; }
+  .best-box { flex: 1; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+  .best-box .cap { font-size: 11px; letter-spacing: 3px; font-weight: 800; color: var(--muted); }
+  .best-box .word { font-size: 26px; font-weight: 900; letter-spacing: 3px; }
+  .best-box.you .word { color: var(--teal); } .best-box.ai .word { color: var(--rose); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { background: rgba(46, 230, 200, .14); border: 1px solid rgba(46, 230, 200, .4); border-radius: 999px; padding: 2px 11px; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+  /* result + final */
+  .result { text-align: center; padding-top: 14px; }
+  .result h2 { font-size: 42px; font-weight: 900; letter-spacing: 2px; margin-bottom: 6px; }
+  .result .sub { color: var(--muted); font-size: 16px; margin-bottom: 20px; }
+  .versus { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 12px; align-items: stretch; margin-bottom: 20px; }
+  .vs-card { border-radius: 16px; padding: 18px 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); }
+  .vs-card.win-you { border-color: var(--teal); background: rgba(46, 230, 200, .10); }
+  .vs-card.win-ai { border-color: var(--rose); background: rgba(255, 107, 129, .10); }
+  .vs-card .cap { font-size: 11px; letter-spacing: 3px; font-weight: 800; color: var(--muted); }
+  .vs-card .word { font-size: 34px; font-weight: 900; letter-spacing: 4px; margin: 6px 0 2px; }
+  .vs-card.you .word { color: var(--teal); } .vs-card.ai .word { color: var(--rose); }
+  .vs-card .score { font-size: 16px; font-weight: 800; color: var(--gold); }
+  .vs-mid { display: grid; place-items: center; font-size: 24px; font-weight: 900; color: var(--muted); }
+  .history { text-align: left; margin: 0 auto 20px; max-width: 560px; }
+  .history div { display: flex; justify-content: space-between; padding: 7px 12px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .history b { letter-spacing: 2px; }
+  .trophy { font-size: 64px; line-height: 1; margin-bottom: 8px; color: var(--gold); font-weight: 900; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .tile { width: 58px; height: 68px; font-size: 30px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><span class="a">ANAGRAM</span> <span class="b">DUEL</span><small>OUT-SPELL THE MACHINE</small></div>
+    <div class="scorebar">
+      <div class="scorebox roundbox"><span>ROUND</span><b id="roundLabel">– / 5</b></div>
+      <div class="scorebox you"><div class="who">YOU</div><div class="pts" id="youPts">0</div><div class="stars" id="youStars"></div></div>
+      <div class="scorebox ai"><div class="who">AI RIVAL</div><div class="pts" id="aiPts">0</div><div class="stars" id="aiStars"></div></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="arena">
+      <!-- START -->
+      <div id="screenStart">
+        <div class="hero">
+          <h1><span class="a">ANAGRAM</span> <span class="b">DUEL</span></h1>
+          <p class="tag">Seven letters drop. You and the AI race to build the longest word from the same rack. Best of five rounds — and the machine gets sharper every round.</p>
+          <div class="demo-tiles" id="demoTiles"></div>
+          <div class="rules-row">
+            <div class="rule-card"><h3>HOW A ROUND WORKS</h3><p>40 seconds, 7 shared letters. Submit as many words as you like — only your <b>longest</b> word counts when time runs out or you lock in.</p></div>
+            <div class="rule-card"><h3>SCORING</h3><p>Points are length squared: 4 letters = 16, 5 = 25, 6 = 36, 7 = 49. Longer word wins the round star. First to 3 stars takes the duel.</p></div>
+            <div class="rule-card"><h3>THE TWIST — THE STEAL</h3><p>Play all 7 letters and you <b>steal 15 points</b> straight from the AI's total. But beware: from round 3 the AI can steal from you too.</p></div>
+          </div>
+          <button class="big-btn" id="startBtn">START THE DUEL</button>
+        </div>
+      </div>
+
+      <!-- PLAY -->
+      <div id="screenPlay" class="hidden">
+        <div class="duel-top">
+          <div><div class="label">BUILD YOUR LONGEST WORD</div></div>
+          <div class="timer-num" id="timerNum">40</div>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="ai-row">
+          <div class="ai-face">AI</div>
+          <div class="ai-think">
+            <div class="cap"><b id="aiName">AI RIVAL</b> <span id="aiStatus">is thinking…</span></div>
+            <div class="think-track"><div class="think-fill" id="thinkFill"></div></div>
+          </div>
+        </div>
+        <div class="tiles" id="tiles"></div>
+        <div class="word-slots" id="slots"></div>
+        <div class="preview" id="preview"></div>
+        <div class="feedback" id="feedback" aria-live="polite"></div>
+        <div class="controls">
+          <button class="btn primary" id="submitBtn">SUBMIT WORD ⏎</button>
+          <button class="btn" id="deleteBtn">⌫ DELETE</button>
+          <button class="btn" id="clearBtn">CLEAR</button>
+          <button class="btn" id="shuffleBtn">SHUFFLE</button>
+          <button class="btn warn" id="lockBtn">LOCK IN &amp; REVEAL</button>
+        </div>
+        <div class="best-row">
+          <div class="best-box you">
+            <div class="cap">YOUR BEST WORD</div>
+            <div class="word" id="bestWord">—</div>
+            <div class="chips" id="chips"></div>
+          </div>
+          <div class="best-box ai">
+            <div class="cap">AI BEST WORD</div>
+            <div class="word" id="aiBestWord">? ? ? ?</div>
+            <div class="chips"><span class="chip" id="aiHint">hidden until reveal</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ROUND RESULT -->
+      <div id="screenResult" class="hidden">
+        <div class="result">
+          <h2 id="resultTitle">ROUND WON!</h2>
+          <p class="sub" id="resultSub"></p>
+          <div class="versus">
+            <div class="vs-card you" id="vsYou"><div class="cap">YOUR WORD</div><div class="word" id="vsYouWord">—</div><div class="score" id="vsYouScore"></div></div>
+            <div class="vs-mid">VS</div>
+            <div class="vs-card ai" id="vsAi"><div class="cap">AI WORD</div><div class="word" id="vsAiWord">—</div><div class="score" id="vsAiScore"></div></div>
+          </div>
+          <button class="big-btn" id="nextBtn">NEXT ROUND</button>
+        </div>
+      </div>
+
+      <!-- FINAL -->
+      <div id="screenFinal" class="hidden">
+        <div class="result">
+          <div class="trophy" id="finalMark">★</div>
+          <h2 id="finalTitle">YOU WIN THE DUEL!</h2>
+          <p class="sub" id="finalSub"></p>
+          <div class="history" id="history"></div>
+          <button class="big-btn" id="againBtn">DUEL AGAIN</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <h2>HOW TO PLAY</h2>
+      <ul>
+        <li>Each round deals <b>7 letters</b> shared by you and the AI.</li>
+        <li>You have <b>40 seconds</b>. Submit many words; your longest one is your duelling word.</li>
+        <li>Words need at least <b>3 letters</b> and must use only the rack letters, each at most once.</li>
+        <li>Longer word wins the round star. <b>Best of 5</b> — first to 3 stars, or most stars after round 5 (points break ties).</li>
+        <li>The AI thinks faster and finds longer words every round.</li>
+      </ul>
+      <div class="twist"><b>THE STEAL:</b> use all 7 letters in one word to steal <b>15 points</b> from your rival's total on top of your 49.</div>
+      <h2>CONTROLS</h2>
+      <ul>
+        <li>Click tiles, or type <kbd>A</kbd>–<kbd>Z</kbd></li>
+        <li><kbd>Enter</kbd> submit word</li>
+        <li><kbd>Backspace</kbd> remove letter · <kbd>Esc</kbd> clear</li>
+        <li><kbd>Space</kbd> shuffle rack</li>
+      </ul>
+      <h2>SCORING</h2>
+      <p>3 letters = 9 · 4 = 16 · 5 = 25 · 6 = 36 · 7 = 49 + steal. A tie gives both players their points and no star.</p>
+    </aside>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ---------- word data ---------- */
+// Each rack: 7 letters plus the words the AI (and the validator) know for it.
+const RACKS = [
+  { letters: "PLANETS", words: "PLANETS PETALS PLEATS PLANET PLANTS PANEL PLANE PLANT PLANS SLANT STALE LEAST TALES STEAL SLATE PLEAT LEAPT PETAL PLATE TAPE SEAT EAST NEST SENT TENS STEP PEST ANTE LANE LEAN NEAT PANE PLAN PANT LATE TEAL LEST PETS NETS SET SAP TAP PAN NAP ANT TEN NET EAT TEA ATE SEA SET LET PEN" },
+  { letters: "GARDENS", words: "GARDENS DANGER GARDEN GRADES RANGED SANDER ANGER RANGE GRADE GEARS SNARE EARNS NEARS DARES READS DEAR GEAR DRAG SAND SEND ENDS AGES SAGE DARE READ NEAR EARN" },
+  { letters: "COUNTER", words: "COUNTER RECOUNT TROUNCE CORNET COUNT COURT OUTER ROUTE TENOR TONER RECON OUNCE CURE CUTE TOUR TRUE TUNE NOTE CORE CONE CENT RENT TORE ROTE UNTO ONCE" },
+  { letters: "FRIENDS", words: "FRIENDS FRIEND FINDER DINERS FRIED FIRES FINDS DINER RIDES SIRED FIRED SERIF FINES FERNS INFER FINE FIRE FIND RIDE SIDE SEND REND FERN FIRS" },
+  { letters: "HARVEST", words: "HARVEST HEARTS EARTHS STARVE SAVER SHARE EARTH HEART HATER RATES STARE TEARS ASTER VEST STAR VAST HEAT HATE HAVE EARS ERAS ARTS RATS" },
+  { letters: "LANTERN", words: "LANTERN ANTLER RENTAL LEARNT ALERT ALTER LATER LEARN LANE LEAN NEAT RENT TERN RANT LATE TEAL ANTE LENT" },
+  { letters: "PICTURE", words: "PICTURE PRICE CREPT ERUPT RECUT CRUET EPIC CURE CUTE RIPE PIER TRIP TIER TIRE PURE CURT PIER" },
+  { letters: "BLANKET", words: "BLANKET BLANK TAKEN BANK LAKE LANE LEAN TANK TALE TEAK BALE BEAN BEAT BELT BENT LATE NEAT KALE BALK ABLE BANE" },
+  { letters: "CAPTURE", words: "CAPTURE CARPET CRAPE CATER CRATE REACT TRACE ACUTE ERUPT TAPE PACT PACE CAPE CURE CUTE PURE CARE CART" },
+  { letters: "JOURNEY", words: "JOURNEY ENJOY JURY RUNE YOUR EURO JURE ONE YOU JOY RUN NOR OUR RUE YEN" },
+  { letters: "DOLPHIN", words: "DOLPHIN LION HOLD HIND POND IDOL LOIN DINO HIP HOP DIP LIP OIL NOD PIN POD LID HID" },
+  { letters: "MYSTERY", words: "MYSTERY TREYS REST TERM STEM TYRE TRY STY YET" }
+];
+// A few hundred common words so fair plays outside the rack lists still count.
+const COMMON = ("time year people way day man thing woman life child world school state family student group country problem hand part place case week company system program question work government number night point home water room mother area money story fact month right study book eye job word business issue side kind head house service friend father power hour game line member law city name team minute idea body parent face level office door health person history party result change morning reason girl moment teacher force love light heart dream star moon ocean river mountain forest tree flower garden rain snow wind fire earth stone road bridge town village market shop store bread milk cheese apple banana orange grape lemon peach melon berry coffee sugar salt pepper table chair window floor wall roof kitchen mirror clock watch phone paper pencil ruler coat dress shirt shoe glove scarf ring happy angry tired hungry ready busy easy hard fast slow small tall short long wide narrow thick thin heavy strong weak bright dark loud quiet soft rough smooth sweet sour bitter salty fresh clean dirty warm cool safe brave funny serious polite smart silly proud calm gentle walk jump swim dance sing read write draw paint cook drink sleep wake laugh smile talk listen speak shout whisper think learn teach help play rest travel drive ride climb fall stand wait look hear feel smell taste touch push pull open close start stop lose sell send bring take give make know cat dog sun sky sea egg cup hat bag pen box key map red blue green gold pink gray brown black white one two three four five six seven eight nine ten cat dog bird fish lion bear wolf frog duck goat horse sheep mouse snake tiger zebra monkey rabbit turtle planet plant panel plane slant stale least tales steal slate pleat petal plate garden danger grades ranged anger range grade gears snare earns dares reads counter recount cornet count court outer route tenor toner ounce friends friend finder diners fried fires finds diner rides fired serif fines ferns infer harvest hearts earths starve saver share earth heart hater rates stare tears aster lantern antler rental learnt alert alter later learn picture price crept erupt recut cruet epic cure cute ripe pier trip tier tire pure blanket blank taken bank lake lane lean tank tale teak bale bean beat belt bent late neat kale balk able bane capture carpet cater crate react trace acute tape pact pace cape care cart journey enjoy jury rune your euro dolphin lion hold hind pond idol loin mystery treys rest term stem tyre apple grape lemon melon berry peach").split(" ");
+const DICTIONARY = new Set(COMMON.map(w => w.toUpperCase()));
+RACKS.forEach(r => r.words.split(" ").forEach(w => DICTIONARY.add(w)));
+
+const ROUND_SECONDS = 40;
+const AI_NAMES = ["AI RIVAL · ROOKIE", "AI RIVAL · WARMING UP", "AI RIVAL · SHARP", "AI RIVAL · RUTHLESS", "AI RIVAL · GRANDMASTER"];
+// Target word length the AI aims for, per round: the difficulty ramp.
+const AI_TARGET = [4, 5, 5, 6, 7];
+
+const $ = id => document.getElementById(id);
+const screens = { start: $("screenStart"), play: $("screenPlay"), result: $("screenResult"), final: $("screenFinal") };
+function show(name) { Object.entries(screens).forEach(([k, el]) => el.classList.toggle("hidden", k !== name)); }
+
+let state = null;
+function freshState() {
+  return {
+    round: 0, youPts: 0, aiPts: 0, youStars: 0, aiStars: 0,
+    rack: null, tiles: [], current: [], submitted: [], best: "",
+    aiWord: "", secondsLeft: ROUND_SECONDS, timerId: null, thinkPct: 0,
+    history: [], deck: shuffle(RACKS.slice()), playing: false
+  };
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function stars(n) { return "★".repeat(n) + "☆".repeat(Math.max(0, 3 - n)); }
+function renderScore() {
+  $("youPts").textContent = state.youPts;
+  $("aiPts").textContent = state.aiPts;
+  $("youStars").textContent = stars(state.youStars);
+  $("aiStars").textContent = stars(state.aiStars);
+  $("roundLabel").textContent = state.round > 0 ? state.round + " / 5" : "– / 5";
+}
+
+/* ---------- audio blips (generated, no files) ---------- */
+let audioCtx = null;
+function blip(freq, dur) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.type = "triangle";
+    g.gain.setValueAtTime(.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sound is optional */ }
+}
+
+/* ---------- round flow ---------- */
+function pickAiWord(rack, round) {
+  const target = AI_TARGET[round - 1];
+  const pool = rack.words.split(" ").filter(w => w.length <= target && w.length >= 3);
+  const bestLen = Math.max(...pool.map(w => w.length));
+  const finalists = pool.filter(w => w.length === bestLen);
+  return finalists[Math.floor(Math.random() * finalists.length)];
+}
+function startMatch() {
+  state = freshState();
+  renderScore();
+  startRound();
+}
+function startRound() {
+  state.round += 1;
+  state.rack = state.deck[(state.round - 1) % state.deck.length];
+  state.tiles = shuffle(state.rack.letters.split("").map((letter, i) => ({ id: i, letter, used: false })));
+  state.current = []; state.submitted = []; state.best = "";
+  state.aiWord = pickAiWord(state.rack, state.round);
+  state.secondsLeft = ROUND_SECONDS; state.thinkPct = 0; state.playing = true;
+  $("aiName").textContent = AI_NAMES[state.round - 1];
+  $("aiStatus").textContent = "is thinking…";
+  $("aiBestWord").textContent = "? ? ? ?";
+  $("aiHint").textContent = "hidden until reveal";
+  setFeedback("Round " + state.round + " — find the longest word you can!", "");
+  renderScore(); renderTiles(); renderSlots(); renderBest(); renderTimer(); renderThink();
+  show("play");
+  clearInterval(state.timerId);
+  state.timerId = setInterval(tick, 250);
+}
+function tick() {
+  if (!state.playing) return;
+  state.secondsLeft -= 0.25;
+  // The AI fills its thinking bar faster in later rounds.
+  const thinkRate = 1.6 + state.round * 0.9;
+  state.thinkPct = Math.min(100, state.thinkPct + thinkRate);
+  if (state.thinkPct >= 100) $("aiStatus").textContent = "has locked in a word. Beat it!";
+  renderTimer(); renderThink();
+  if (state.secondsLeft <= 0) { state.secondsLeft = 0; renderTimer(); endRound(); }
+}
+function renderTimer() {
+  const s = Math.ceil(state.secondsLeft);
+  $("timerNum").textContent = s;
+  $("timerNum").classList.toggle("low", s <= 10);
+  $("timerFill").style.width = (state.secondsLeft / ROUND_SECONDS * 100) + "%";
+}
+function renderThink() { $("thinkFill").style.width = state.thinkPct + "%"; }
+
+function renderTiles() {
+  const box = $("tiles"); box.innerHTML = "";
+  state.tiles.forEach(tile => {
+    const b = document.createElement("button");
+    b.className = "tile"; b.disabled = tile.used || !state.playing;
+    b.textContent = tile.letter;
+    b.addEventListener("click", () => useTile(tile));
+    box.appendChild(b);
+  });
+}
+function renderSlots() {
+  const box = $("slots"); box.innerHTML = "";
+  for (let i = 0; i < 7; i++) {
+    const d = document.createElement("div");
+    const tile = state.current[i];
+    d.className = "slot" + (tile ? " full" : "");
+    d.textContent = tile ? tile.letter : "";
+    box.appendChild(d);
+  }
+  const n = state.current.length;
+  $("preview").textContent = n >= 3
+    ? n + " LETTERS = " + (n * n) + " POINTS" + (n === 7 ? " + STEAL 15" : "")
+    : (n > 0 ? "ADD " + (3 - n) + " MORE LETTER" + (3 - n > 1 ? "S" : "") : "");
+}
+function renderBest() {
+  $("bestWord").textContent = state.best || "—";
+  const chips = $("chips"); chips.innerHTML = "";
+  state.submitted.forEach(w => {
+    const c = document.createElement("span"); c.className = "chip"; c.textContent = w;
+    chips.appendChild(c);
+  });
+}
+function setFeedback(msg, cls) {
+  const f = $("feedback"); f.textContent = msg; f.className = "feedback " + cls;
+}
+function useTile(tile) {
+  if (!state.playing || tile.used) return;
+  tile.used = true; state.current.push(tile);
+  blip(520 + state.current.length * 40, .08);
+  renderTiles(); renderSlots();
+}
+function removeLast() {
+  const tile = state.current.pop();
+  if (tile) tile.used = false;
+  renderTiles(); renderSlots();
+}
+function clearCurrent() {
+  state.current.forEach(t => t.used = false);
+  state.current = [];
+  renderTiles(); renderSlots();
+}
+function currentWord() { return state.current.map(t => t.letter).join(""); }
+
+function submitWord() {
+  if (!state.playing) return;
+  const word = currentWord();
+  if (word.length < 3) { setFeedback("Words need at least 3 letters.", "bad"); blip(180, .15); return; }
+  if (state.submitted.includes(word)) { setFeedback(word + " is already on your list.", "bad"); blip(180, .15); return; }
+  if (!DICTIONARY.has(word)) { setFeedback(word + " is not in the duel dictionary.", "bad"); blip(160, .18); return; }
+  state.submitted.push(word);
+  if (word.length > state.best.length) state.best = word;
+  const pts = word.length * word.length;
+  setFeedback(word + " accepted — worth " + pts + " points" + (word.length === 7 ? " plus THE STEAL!" : "") + ". Keep hunting or lock in.", "good");
+  blip(word.length === 7 ? 980 : 740, .16);
+  clearCurrent(); renderBest();
+}
+
+function endRound() {
+  if (!state.playing) return;
+  state.playing = false;
+  clearInterval(state.timerId);
+  const youWord = state.best || "—";
+  const aiWord = state.aiWord;
+  let youScore = state.best ? state.best.length * state.best.length : 0;
+  let aiScore = aiWord.length * aiWord.length;
+  let stealNote = "";
+  if (state.best.length === 7) {
+    const stolen = Math.min(15, state.aiPts);
+    state.aiPts -= stolen; youScore += 15;
+    stealNote = " You used all 7 letters and stole " + stolen + " points from the AI!";
+  }
+  if (aiWord.length === 7 && state.round >= 3) {
+    const stolen = Math.min(15, state.youPts);
+    state.youPts -= stolen; aiScore += 15;
+    stealNote += " The AI's 7-letter word stole " + stolen + " points from you!";
+  }
+  state.youPts += youScore; state.aiPts += aiScore;
+  let title, sub;
+  if (state.best.length > aiWord.length) {
+    state.youStars += 1; title = "ROUND WON!";
+    sub = "Your " + state.best.length + "-letter word out-spelled the AI." + stealNote;
+  } else if (aiWord.length > state.best.length) {
+    state.aiStars += 1; title = "AI TAKES THE ROUND";
+    sub = state.best ? "The AI found a longer word this time." + stealNote : "You locked in no word — the AI wins by default." + stealNote;
+  } else {
+    title = "DEAD HEAT";
+    sub = "Same length — both keep their points, nobody gets the star." + stealNote;
+  }
+  state.history.push({ round: state.round, you: youWord, ai: aiWord, youScore, aiScore });
+  $("resultTitle").textContent = title;
+  $("resultSub").textContent = sub;
+  $("vsYouWord").textContent = youWord;
+  $("vsAiWord").textContent = aiWord;
+  $("vsYouScore").textContent = "+" + youScore + " points";
+  $("vsAiScore").textContent = "+" + aiScore + " points";
+  $("vsYou").className = "vs-card you" + (state.best.length > aiWord.length ? " win-you" : "");
+  $("vsAi").className = "vs-card ai" + (aiWord.length > state.best.length ? " win-ai" : "");
+  const matchOver = state.youStars >= 3 || state.aiStars >= 3 || state.round >= 5;
+  $("nextBtn").textContent = matchOver ? "SEE THE FINAL RESULT" : "NEXT ROUND";
+  renderScore();
+  show("result");
+  blip(state.best.length >= aiWord.length ? 880 : 220, .25);
+}
+function showFinal() {
+  const youWin = state.youStars > state.aiStars ||
+    (state.youStars === state.aiStars && state.youPts > state.aiPts);
+  const tied = state.youStars === state.aiStars && state.youPts === state.aiPts;
+  $("finalMark").textContent = tied ? "=" : (youWin ? "★" : "✕");
+  $("finalTitle").textContent = tied ? "THE DUEL IS TIED" : (youWin ? "YOU WIN THE DUEL!" : "THE AI WINS THE DUEL");
+  $("finalSub").textContent =
+    "Stars " + state.youStars + "–" + state.aiStars + " · Points " + state.youPts + "–" + state.aiPts +
+    (youWin ? ". The machine demands a rematch." : ". Shuffle up and take your revenge.");
+  const h = $("history"); h.innerHTML = "";
+  state.history.forEach(r => {
+    const d = document.createElement("div");
+    d.innerHTML = "<span>Round " + r.round + "</span><b>" + r.you + "</b><span>+" + r.youScore +
+      "</span><span>vs</span><b>" + r.ai + "</b><span>+" + r.aiScore + "</span>";
+    h.appendChild(d);
+  });
+  show("final");
+}
+
+/* ---------- controls ---------- */
+$("startBtn").addEventListener("click", startMatch);
+$("againBtn").addEventListener("click", startMatch);
+$("submitBtn").addEventListener("click", submitWord);
+$("deleteBtn").addEventListener("click", removeLast);
+$("clearBtn").addEventListener("click", clearCurrent);
+$("shuffleBtn").addEventListener("click", () => { shuffle(state.tiles); renderTiles(); });
+$("lockBtn").addEventListener("click", endRound);
+$("nextBtn").addEventListener("click", () => {
+  if (state.youStars >= 3 || state.aiStars >= 3 || state.round >= 5) showFinal();
+  else startRound();
+});
+document.addEventListener("keydown", e => {
+  if (!state || !state.playing) return;
+  if (e.key === "Enter") { submitWord(); }
+  else if (e.key === "Backspace") { e.preventDefault(); removeLast(); }
+  else if (e.key === "Escape") { clearCurrent(); }
+  else if (e.key === " ") { e.preventDefault(); shuffle(state.tiles); renderTiles(); }
+  else if (/^[a-zA-Z]$/.test(e.key)) {
+    const tile = state.tiles.find(t => !t.used && t.letter === e.key.toUpperCase());
+    if (tile) useTile(tile);
+    else setFeedback("No free " + e.key.toUpperCase() + " tile on the rack.", "bad");
+  }
+});
+
+/* ---------- boot + screenshot staging ---------- */
+state = freshState();
+renderScore();
+(function demoTiles() {
+  const box = $("demoTiles");
+  "PLANETS".split("").forEach(letter => {
+    const d = document.createElement("div");
+    d.className = "tile"; d.textContent = letter;
+    box.appendChild(d);
+  });
+})();
+
+// ?shot=2 / 3 / 4 stage real game states so screenshots show actual play.
+const shot = new URLSearchParams(location.search).get("shot");
+if (shot === "2" || shot === "3" || shot === "4") {
+  state = freshState();
+  state.deck = [RACKS[2], RACKS[1], RACKS[0], RACKS[4], RACKS[3]];
+  state.youStars = 2; state.aiStars = 1; state.youPts = 86; state.aiPts = 64;
+  state.round = 2;
+  startRound(); // round 3, PLANETS rack
+  state.submitted = ["PLANE", "PLANTS"]; state.best = "PLANTS";
+  renderBest();
+  "TALE".split("").forEach(letter => {
+    const tile = state.tiles.find(t => !t.used && t.letter === letter);
+    if (tile) { tile.used = true; state.current.push(tile); }
+  });
+  state.secondsLeft = 23; state.thinkPct = 68;
+  setFeedback("PLANTS accepted — worth 36 points. Keep hunting or lock in.", "good");
+  renderTiles(); renderSlots(); renderTimer(); renderThink(); renderScore();
+  if (shot === "3") {
+    state.aiWord = "PANEL";
+    state.youStars = 1; state.aiStars = 1; state.youPts = 61; state.aiPts = 50;
+    clearCurrent();
+    endRound();
+  }
+  if (shot === "4") {
+    clearInterval(state.timerId); state.playing = false;
+    state.round = 4;
+    state.youStars = 3; state.aiStars = 1; state.youPts = 142; state.aiPts = 98;
+    state.history = [
+      { round: 1, you: "COUNT", ai: "COURT", youScore: 25, aiScore: 25 },
+      { round: 2, you: "GARDEN", ai: "ANGER", youScore: 36, aiScore: 25 },
+      { round: 3, you: "PLANTS", ai: "PANEL", youScore: 36, aiScore: 25 },
+      { round: 4, you: "HARVEST", ai: "HEARTS", youScore: 64, aiScore: 23 }
+    ];
+    renderScore();
+    showFinal();
+  }
+}
+</script>
+</body>
+</html>
